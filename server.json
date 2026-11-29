@@ -1,0 +1,52 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.khoap1220-hue/anythingllm-mcp",
+  "title": "AnythingLLM MCP Server",
+  "description": "Expose AnythingLLM workspaces, RAG chat, vector search, and documents to MCP coding assistants with workspace ACL scoping.",
+  "version": "0.1.0",
+  "websiteUrl": "https://khoaphan.dev/services/?ref=anythingllm-mcp",
+  "repository": {
+    "url": "https://github.com/khoap1220-hue/anythingllm-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "anythingllm-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ANYTHINGLLM_BASE_URL",
+          "description": "Base URL of your AnythingLLM server (e.g. http://localhost:3001 or https://your-instance.useanything.com)",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ANYTHINGLLM_API_KEY",
+          "description": "AnythingLLM Developer API key sent as Authorization: Bearer <key>",
+          "format": "string",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ANYTHINGLLM_ALLOWED_WORKSPACES",
+          "description": "Optional comma-separated allowlist of workspace slugs accessible via MCP (workspace ACL scoping)",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ANYTHINGLLM_TIMEOUT_MS",
+          "description": "HTTP request timeout in milliseconds (1000-300000, default 30000)",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

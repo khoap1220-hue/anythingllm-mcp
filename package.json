@@ -1,0 +1,66 @@
+{
+  "name": "anythingllm-mcp",
+  "version": "0.1.0",
+  "mcpName": "io.github.khoap1220-hue/anythingllm-mcp",
+  "description": "Standalone Model Context Protocol (MCP) server for AnythingLLM workspaces, RAG chat, vector search, and documents with workspace ACL scoping.",
+  "license": "MIT",
+  "author": "Khoa Phan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/khoap1220-hue/anythingllm-mcp.git"
+  },
+  "homepage": "https://github.com/khoap1220-hue/anythingllm-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/khoap1220-hue/anythingllm-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "anythingllm",
+    "rag",
+    "vector-search",
+    "claude-code",
+    "cursor",
+    "ai-agents"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "anythingllm-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^10.0.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.40.0",
+    "vitest": "^3.2.4"
+  }
+}
