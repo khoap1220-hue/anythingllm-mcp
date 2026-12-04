@@ -1,5 +1,5 @@
 {
-  "name": "anythingllm-mcp",
+  "name": "@khoaphan1220/anythingllm-mcp",
   "version": "0.1.2",
   "mcpName": "io.github.khoap1220-hue/anythingllm-mcp",
   "description": "Standalone Model Context Protocol (MCP) server for AnythingLLM workspaces, RAG chat, vector search, and documents with workspace ACL scoping.",
@@ -28,14 +28,14 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "anythingllm-mcp": "./dist/cli.js"
+    "anythingllm-mcp": "./dist/mcpb/bundle.mjs"
   },
-  "main": "./dist/index.js",
+  "main": "./dist/mcpb/lib.mjs",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "default": "./dist/mcpb/lib.mjs"
     }
   },
   "files": [
@@ -47,24 +47,26 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && npm run bundle && npm run bundle:lib",
     "bundle": "esbuild src/cli.ts --bundle --splitting --minify --platform=node --target=node20 --format=esm --out-extension:.js=.mjs --banner:js=\"import { createRequire as __mcpbCreateRequire } from 'node:module'; const require = __mcpbCreateRequire(import.meta.url);\" --outdir=dist/mcpb --entry-names=bundle --chunk-names=chunk-[hash]",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test": "vitest run",
-    "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.0",
-    "zod": "^4.0.0"
+    "prepublishOnly": "npm run lint && npm run typecheck && npm run build && npm test",
+    "bundle:lib": "esbuild src/index.ts --bundle --minify --platform=node --target=node20 --format=esm --banner:js=\"import { createRequire as __mcpbCreateRequire } from 'node:module'; const require = __mcpbCreateRequire(import.meta.url);\" --outfile=dist/mcpb/lib.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
+    "@modelcontextprotocol/sdk": "^1.27.0",
     "@types/node": "^22.10.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.40.0",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "zod": "^4.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

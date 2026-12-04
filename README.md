@@ -28,14 +28,14 @@ In your AnythingLLM instance, go to **Settings -> Tools -> Developer API** and g
 
 ### 2. 1-Click Install & Client Configuration (Claude Desktop / Cursor / VS Code / Claude Code)
 
-- **1-Click Claude Desktop Bundle (`.mcpb`):** Download [`anythingllm-mcp.mcpb`](https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.0/anythingllm-mcp.mcpb) and open it in Claude Desktop, or paste the zero-install `npx` config below:
+- **1-Click Claude Desktop Bundle (`.mcpb`):** Download [`anythingllm-mcp.mcpb`](https://github.com/khoap1220-hue/anythingllm-mcp/releases/latest/download/anythingllm-mcp.mcpb) and open it in Claude Desktop, or paste the zero-install `npx` config below:
 
 ```json
 {
   "mcpServers": {
     "anythingllm": {
       "command": "npx",
-      "args": ["-y", "github:khoap1220-hue/anythingllm-mcp"],
+      "args": ["-y", "https://github.com/khoap1220-hue/anythingllm-mcp/releases/latest/download/khoaphan1220-anythingllm-mcp-0.1.2.tgz"],
       "env": {
         "ANYTHINGLLM_BASE_URL": "http://localhost:3001",
         "ANYTHINGLLM_API_KEY": "your-developer-api-key",

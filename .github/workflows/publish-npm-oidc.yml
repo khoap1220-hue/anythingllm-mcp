@@ -1,0 +1,39 @@
+name: Publish to npm (OIDC Trusted Publisher)
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    name: Build, Verify & Publish (@khoaphan1220)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Upgrade npm (>= 11.5.1 required for OIDC Trusted Publishing)
+        run: npm install -g npm@latest
+
+      - name: Install, lint, typecheck, build & test
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Publish via GitHub OIDC + Sigstore Provenance
+        continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
+        run: npm publish --provenance --access public
