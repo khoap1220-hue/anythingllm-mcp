@@ -1,5 +1,7 @@
+import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { AnythingLLMClient } from "./client.js";
-export declare const SERVER_NAME = "anythingllm-mcp";
-export declare const SERVER_VERSION = "0.1.1";
+import { SERVER_NAME, SERVER_VERSION } from "./tool-schemas.js";
+export { SERVER_NAME, SERVER_VERSION };
+export declare function wireAnythingLLMPromptHandlers(server: Server): void;
 export declare function createAnythingLLMServer(client: AnythingLLMClient): McpServer;

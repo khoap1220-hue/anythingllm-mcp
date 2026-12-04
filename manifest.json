@@ -1,0 +1,111 @@
+{
+  "manifest_version": "0.3",
+  "name": "anythingllm-mcp",
+  "display_name": "AnythingLLM MCP Server",
+  "version": "0.1.2",
+  "description": "AnythingLLM workspaces, RAG chat, vector search, and documents MCP server with workspace ACLs",
+  "author": {
+    "name": "Khoa Phan",
+    "email": "khoa@khoaphan.dev",
+    "url": "https://khoaphan.dev/services/?ref=mcp-registry-anythingllm"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/khoap1220-hue/anythingllm-mcp.git"
+  },
+  "homepage": "https://khoaphan.dev/services/?ref=mcp-registry-anythingllm",
+  "support": "https://github.com/khoap1220-hue/anythingllm-mcp/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "bundle.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bundle.mjs"
+      ],
+      "env": {
+        "ANYTHINGLLM_BASE_URL": "${user_config.anythingllm_base_url}",
+        "ANYTHINGLLM_API_KEY": "${user_config.anythingllm_api_key}",
+        "ANYTHINGLLM_ALLOWED_WORKSPACES": "${user_config.anythingllm_allowed_workspaces}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List workspaces available on the AnythingLLM instance (GET /api/v1/workspaces). When ANYTHINGLLM_ALLOWED_WORKSPACES is set, results are filtered strictly to the configured allowlist."
+    },
+    {
+      "name": "get_workspace",
+      "description": "Fetch metadata, embedded documents, and threads for a workspace by slug (GET /api/v1/workspace/:slug)."
+    },
+    {
+      "name": "chat_workspace",
+      "description": "Execute a workspace RAG chat or strict vector-grounded query (POST /api/v1/workspace/:slug/chat). Supports chat, query, and automatic modes plus optional sessionId partitioning."
+    },
+    {
+      "name": "vector_search_workspace",
+      "description": "Run raw vector similarity search against embedded chunks in a workspace without LLM generation (POST /api/v1/workspace/:slug/vector-search)."
+    },
+    {
+      "name": "list_documents",
+      "description": "List locally-stored documents in the AnythingLLM instance (GET /api/v1/documents). Pass optional folder (+ offset/limit) to fetch a single folder with server-side pagination."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "grounded-rag-query-with-citations",
+      "description": "Execute a strict vector-grounded RAG query against an AnythingLLM workspace, cross-checking top semantic chunks and citing source documents.",
+      "arguments": [
+        "workspace_slug",
+        "question"
+      ],
+      "text": "Search semantic chunks in workspace ${arguments.workspace_slug} via vector_search_workspace for \"${arguments.question}\", run chat_workspace in mode='query', and synthesize an answer strictly grounded in returned citations."
+    },
+    {
+      "name": "workspace-ingestion-healthcheck",
+      "description": "Audit an AnythingLLM workspace's embedded documents against locally stored document folders to identify unindexed or missing files.",
+      "arguments": [
+        "workspace_slug",
+        "folder"
+      ],
+      "text": "Check workspace visibility via list_workspaces, inspect embedded documents via get_workspace(slug='${arguments.workspace_slug}'), compare against stored files from list_documents(folder='${arguments.folder}'), and report any unindexed files."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "user_config": {
+    "anythingllm_base_url": {
+      "type": "string",
+      "title": "AnythingLLM Base URL",
+      "description": "Base URL of your AnythingLLM instance (defaults to http://127.0.0.1:3001)",
+      "default": "http://127.0.0.1:3001",
+      "required": false,
+      "sensitive": false
+    },
+    "anythingllm_api_key": {
+      "type": "string",
+      "title": "AnythingLLM API Key",
+      "description": "Developer API key from AnythingLLM Settings -> Tools -> Developer API",
+      "required": false,
+      "sensitive": true
+    },
+    "anythingllm_allowed_workspaces": {
+      "type": "string",
+      "title": "Allowed Workspaces",
+      "description": "Optional comma-separated allowlist of workspace slugs",
+      "required": false,
+      "sensitive": false
+    }
+  }
+}

@@ -1,8 +1,29 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ErrorCode, GetPromptRequestSchema, ListPromptsRequestSchema, McpError, } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { VALID_CHAT_MODES, } from "./client.js";
-export const SERVER_NAME = "anythingllm-mcp";
-export const SERVER_VERSION = "0.1.1";
+import { ANYTHINGLLM_PROMPT_DEFINITIONS, AnythingLLMPromptError, getAnythingLLMPromptResult, SERVER_NAME, SERVER_VERSION, } from "./tool-schemas.js";
+export { SERVER_NAME, SERVER_VERSION };
+export function wireAnythingLLMPromptHandlers(server) {
+    server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+        prompts: [...ANYTHINGLLM_PROMPT_DEFINITIONS],
+    }));
+    server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+        const rawArgs = typeof request.params.arguments === "object" &&
+            request.params.arguments !== null
+            ? request.params.arguments
+            : undefined;
+        try {
+            return getAnythingLLMPromptResult(request.params.name, rawArgs);
+        }
+        catch (error) {
+            if (error instanceof AnythingLLMPromptError) {
+                throw new McpError(ErrorCode.InvalidParams, error.message);
+            }
+            throw error;
+        }
+    });
+}
 function formatJsonResult(data) {
     return {
         content: [
@@ -28,6 +49,11 @@ export function createAnythingLLMServer(client) {
     const server = new McpServer({
         name: SERVER_NAME,
         version: SERVER_VERSION,
+    }, {
+        capabilities: {
+            tools: {},
+            prompts: {},
+        },
     });
     server.registerTool("list_workspaces", {
         title: "List AnythingLLM Workspaces",
@@ -221,6 +247,7 @@ export function createAnythingLLMServer(client) {
             return formatToolError(client, error);
         }
     });
+    wireAnythingLLMPromptHandlers(server.server);
     return server;
 }
 //# sourceMappingURL=server.js.map

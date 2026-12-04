@@ -1,4 +1,11 @@
+import type { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import {
+  ErrorCode,
+  GetPromptRequestSchema,
+  ListPromptsRequestSchema,
+  McpError,
+} from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import {
   AnythingLLMClient,
@@ -7,9 +14,37 @@ import {
   VALID_CHAT_MODES,
   type VectorSearchParams,
 } from "./client.js";
+import {
+  ANYTHINGLLM_PROMPT_DEFINITIONS,
+  AnythingLLMPromptError,
+  getAnythingLLMPromptResult,
+  SERVER_NAME,
+  SERVER_VERSION,
+} from "./tool-schemas.js";
 
-export const SERVER_NAME = "anythingllm-mcp";
-export const SERVER_VERSION = "0.1.1";
+export { SERVER_NAME, SERVER_VERSION };
+
+export function wireAnythingLLMPromptHandlers(server: Server): void {
+  server.setRequestHandler(ListPromptsRequestSchema, async () => ({
+    prompts: [...ANYTHINGLLM_PROMPT_DEFINITIONS],
+  }));
+
+  server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+    const rawArgs =
+      typeof request.params.arguments === "object" &&
+      request.params.arguments !== null
+        ? (request.params.arguments as Record<string, unknown>)
+        : undefined;
+    try {
+      return getAnythingLLMPromptResult(request.params.name, rawArgs);
+    } catch (error) {
+      if (error instanceof AnythingLLMPromptError) {
+        throw new McpError(ErrorCode.InvalidParams, error.message);
+      }
+      throw error;
+    }
+  });
+}
 
 function formatJsonResult(data: unknown) {
   return {
@@ -35,10 +70,18 @@ function formatToolError(client: AnythingLLMClient, error: unknown) {
 }
 
 export function createAnythingLLMServer(client: AnythingLLMClient): McpServer {
-  const server = new McpServer({
-    name: SERVER_NAME,
-    version: SERVER_VERSION,
-  });
+  const server = new McpServer(
+    {
+      name: SERVER_NAME,
+      version: SERVER_VERSION,
+    },
+    {
+      capabilities: {
+        tools: {},
+        prompts: {},
+      },
+    },
+  );
 
   server.registerTool(
     "list_workspaces",
@@ -260,6 +303,8 @@ export function createAnythingLLMServer(client: AnythingLLMClient): McpServer {
       }
     },
   );
+
+  wireAnythingLLMPromptHandlers(server.server);
 
   return server;
 }

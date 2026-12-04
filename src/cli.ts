@@ -2,7 +2,10 @@
 import { type AnythingLLMConfig, loadConfig } from "./config.js";
 import { redactSecrets, sanitizeEnvValue } from "./security.js";
 import {
+  ANYTHINGLLM_PROMPT_DEFINITIONS,
   ANYTHINGLLM_TOOL_SCHEMAS,
+  AnythingLLMPromptError,
+  getAnythingLLMPromptResult,
   LATEST_PROTOCOL_VERSION,
   SERVER_NAME,
   SERVER_VERSION,
@@ -128,7 +131,7 @@ async function main(): Promise<void> {
         id: msg.id,
         result: {
           protocolVersion,
-          capabilities: { tools: {} },
+          capabilities: { tools: {}, prompts: {} },
           serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
         },
       });
@@ -141,6 +144,38 @@ async function main(): Promise<void> {
         id: msg.id,
         result: { tools: ANYTHINGLLM_TOOL_SCHEMAS },
       });
+      return;
+    }
+
+    if (method === "prompts/list") {
+      writeJsonRpc({
+        jsonrpc: "2.0",
+        id: msg.id,
+        result: { prompts: ANYTHINGLLM_PROMPT_DEFINITIONS },
+      });
+      return;
+    }
+
+    if (method === "prompts/get") {
+      const promptName =
+        typeof msg.params?.name === "string" ? msg.params.name : "";
+      const rawArgs =
+        typeof msg.params?.arguments === "object" &&
+        msg.params.arguments !== null
+          ? (msg.params.arguments as Record<string, unknown>)
+          : undefined;
+      try {
+        const result = getAnythingLLMPromptResult(promptName, rawArgs);
+        writeJsonRpc({ jsonrpc: "2.0", id: msg.id, result });
+      } catch (error) {
+        const code = error instanceof AnythingLLMPromptError ? -32602 : -32603;
+        const detail = error instanceof Error ? error.message : String(error);
+        writeJsonRpc({
+          jsonrpc: "2.0",
+          id: msg.id,
+          error: { code, message: detail },
+        });
+      }
       return;
     }
 

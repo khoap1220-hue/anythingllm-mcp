@@ -1,5 +1,6 @@
+import type { GetPromptResult, Prompt } from "@modelcontextprotocol/sdk/types.js";
 export declare const SERVER_NAME = "anythingllm-mcp";
-export declare const SERVER_VERSION = "0.1.1";
+export declare const SERVER_VERSION = "0.1.2";
 export declare const SUPPORTED_PROTOCOL_VERSIONS: readonly ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 export declare const LATEST_PROTOCOL_VERSION = "2025-11-25";
 export declare const ANYTHINGLLM_TOOL_SCHEMAS: readonly [{
@@ -178,3 +179,8 @@ export declare const ANYTHINGLLM_TOOL_SCHEMAS: readonly [{
         readonly taskSupport: "forbidden";
     };
 }];
+export declare class AnythingLLMPromptError extends Error {
+    constructor(message: string);
+}
+export declare const ANYTHINGLLM_PROMPT_DEFINITIONS: readonly Prompt[];
+export declare function getAnythingLLMPromptResult(name: string, rawArgs?: Record<string, unknown>): GetPromptResult;

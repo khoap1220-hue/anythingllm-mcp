@@ -1,5 +1,7 @@
+import type { GetPromptResult, Prompt } from "@modelcontextprotocol/sdk/types.js";
+
 export const SERVER_NAME = "anythingllm-mcp";
-export const SERVER_VERSION = "0.1.1";
+export const SERVER_VERSION = "0.1.2";
 
 export const SUPPORTED_PROTOCOL_VERSIONS = [
   "2025-11-25",
@@ -206,3 +208,126 @@ export const ANYTHINGLLM_TOOL_SCHEMAS = [
     },
   },
 ] as const;
+
+export class AnythingLLMPromptError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AnythingLLMPromptError";
+  }
+}
+
+export const ANYTHINGLLM_PROMPT_DEFINITIONS: readonly Prompt[] = [
+  {
+    name: "grounded-rag-query-with-citations",
+    description:
+      "Execute a strict vector-grounded RAG query against an AnythingLLM workspace, cross-checking top semantic chunks and citing source documents.",
+    arguments: [
+      {
+        name: "workspace_slug",
+        description: "Target AnythingLLM workspace slug.",
+        required: true,
+      },
+      {
+        name: "question",
+        description: "Question to answer strictly from embedded workspace documents.",
+        required: true,
+      },
+    ],
+  },
+  {
+    name: "workspace-ingestion-healthcheck",
+    description:
+      "Audit an AnythingLLM workspace's embedded documents against locally stored document folders to identify unindexed or missing files.",
+    arguments: [
+      {
+        name: "workspace_slug",
+        description: "Target AnythingLLM workspace slug to inspect.",
+        required: true,
+      },
+      {
+        name: "folder",
+        description: "Optional document storage folder name to compare against embedded workspace files.",
+        required: false,
+      },
+    ],
+  },
+];
+
+function normalizeAnythingLLMPromptArg(
+  rawArgs: Record<string, unknown> | undefined,
+  key: string,
+): string | undefined {
+  const val = rawArgs?.[key];
+  if (typeof val !== "string") return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function getAnythingLLMPromptResult(
+  name: string,
+  rawArgs?: Record<string, unknown>,
+): GetPromptResult {
+  if (name === "grounded-rag-query-with-citations") {
+    const workspaceSlug = normalizeAnythingLLMPromptArg(rawArgs, "workspace_slug");
+    if (!workspaceSlug) {
+      throw new AnythingLLMPromptError(
+        'Missing required argument "workspace_slug" for prompt "grounded-rag-query-with-citations".',
+      );
+    }
+    const question = normalizeAnythingLLMPromptArg(rawArgs, "question");
+    if (!question) {
+      throw new AnythingLLMPromptError(
+        'Missing required argument "question" for prompt "grounded-rag-query-with-citations".',
+      );
+    }
+
+    return {
+      description: `Strict citation-backed RAG query in workspace "${workspaceSlug}".`,
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Answer the following question strictly using embedded documents in AnythingLLM workspace "${workspaceSlug}":`,
+              `Question: "${question}"`,
+              `1. Call \`vector_search_workspace\` with slug="${workspaceSlug}", query=${JSON.stringify(question)}, and topN=6 to inspect raw vector similarity chunks and scores.`,
+              `2. Call \`chat_workspace\` with slug="${workspaceSlug}", message=${JSON.stringify(question)}, and mode="query" to run strict retrieval-grounded synthesis.`,
+              "3. Synthesize a concise technical answer citing exact source document titles/chunks, and state explicitly if any part of the question is unsupported by retrieved evidence.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+
+  if (name === "workspace-ingestion-healthcheck") {
+    const workspaceSlug = normalizeAnythingLLMPromptArg(rawArgs, "workspace_slug");
+    if (!workspaceSlug) {
+      throw new AnythingLLMPromptError(
+        'Missing required argument "workspace_slug" for prompt "workspace-ingestion-healthcheck".',
+      );
+    }
+    const folder = normalizeAnythingLLMPromptArg(rawArgs, "folder");
+    return {
+      description: `Workspace ingestion and document coverage healthcheck for "${workspaceSlug}".`,
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              `Audit RAG document ingestion health for AnythingLLM workspace "${workspaceSlug}":`,
+              "1. Call `list_workspaces` to confirm workspace visibility under any active `ANYTHINGLLM_ALLOWED_WORKSPACES` ACL.",
+              `2. Call \`get_workspace\` with slug="${workspaceSlug}" to list all currently embedded workspace documents and active chat threads.`,
+              `3. Call \`list_documents\`${folder ? ` with folder="${folder}"` : ""} to list stored source files on the AnythingLLM instance.`,
+              "4. Report embedded document count, stored document count, any unembedded files awaiting indexing, and recommended cleanup actions.",
+            ].join("\n"),
+          },
+        },
+      ],
+    };
+  }
+
+  throw new AnythingLLMPromptError(`Unknown prompt "${name}".`);
+}

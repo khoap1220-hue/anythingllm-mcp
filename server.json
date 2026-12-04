@@ -3,17 +3,26 @@
   "name": "io.github.khoap1220-hue/anythingllm-mcp",
   "title": "AnythingLLM Workspaces & RAG MCP Server",
   "description": "AnythingLLM workspaces, RAG chat, vector search, and documents MCP server with workspace ACLs.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "websiteUrl": "https://khoaphan.dev/services/?ref=mcp-registry-anythingllm",
   "repository": {
     "url": "https://github.com/khoap1220-hue/anythingllm-mcp",
     "source": "github"
   },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/khoap1220-hue/anythingllm-mcp/main/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    }
+  ],
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.1/anythingllm-mcp.mcpb",
-      "fileSha256": "b86f86317c5b30e1ac85f0c595835621ab434b20bca5e5d59827d1f52c3a353a",
+      "identifier": "https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.2/anythingllm-mcp.mcpb",
+      "fileSha256": "d43891fa5bbe2acc6f4bd97b113a1e69429a2ba3154d43f49118b130da95429b",
       "transport": {
         "type": "stdio"
       },

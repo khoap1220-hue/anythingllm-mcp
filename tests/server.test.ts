@@ -2,11 +2,17 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { AnythingLLMClient } from "../src/client.js";
 import { loadConfig } from "../src/config.js";
-import { createAnythingLLMServer } from "../src/server.js";
+import {
+  ANYTHINGLLM_TOOL_SCHEMAS,
+  createAnythingLLMServer,
+  PACKAGE_VERSION,
+  SERVER_VERSION,
+} from "../src/index.js";
 
 const SECRET_KEY = "mcp_test_secret_token_555";
 
@@ -367,6 +373,7 @@ describe("MCP Server end-to-end tool registration and execution", () => {
       name: string;
       description: string;
       version: string;
+      icons?: Array<{ src: string; mimeType?: string; sizes?: string[] }>;
       packages: Array<{
         registryType: string;
         identifier: string;
@@ -374,7 +381,20 @@ describe("MCP Server end-to-end tool registration and execution", () => {
         transport: { type: string };
       }>;
     };
+    const mcpbManifest = JSON.parse(
+      readFileSync(resolve(process.cwd(), "manifest.json"), "utf8"),
+    ) as {
+      manifest_version: string;
+      version: string;
+      icon: string;
+      tools: Array<{ name: string; description: string }>;
+      prompts: Array<{ name: string; description: string; arguments: string[]; text: string }>;
+      compatibility: { platforms: string[]; runtimes: { node: string } };
+      user_config: Record<string, { required?: boolean; sensitive?: boolean }>;
+    };
+    const iconBuf = readFileSync(resolve(process.cwd(), "icon.png"));
 
+    expect(pkg.version).toBe("0.1.2");
     expect(pkg.mcpName).toBe("io.github.khoap1220-hue/anythingllm-mcp");
     expect(manifest.name).toBe(pkg.mcpName);
     expect(manifest.version).toBe(pkg.version);
@@ -382,12 +402,48 @@ describe("MCP Server end-to-end tool registration and execution", () => {
       "static.modelcontextprotocol.io/schemas/",
     );
     expect(manifest.description.length).toBeLessThanOrEqual(100);
+    expect(manifest.icons).toEqual([
+      {
+        src: "https://raw.githubusercontent.com/khoap1220-hue/anythingllm-mcp/main/icon.png",
+        mimeType: "image/png",
+        sizes: ["256x256"],
+      },
+    ]);
     expect(manifest.packages[0]?.registryType).toBe("mcpb");
     expect(manifest.packages[0]?.identifier).toContain(
       `github.com/khoap1220-hue/anythingllm-mcp/releases/download/v${pkg.version}/anythingllm-mcp.mcpb`,
     );
     expect(manifest.packages[0]?.fileSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(manifest.packages[0]?.transport.type).toBe("stdio");
+
+    expect(mcpbManifest.manifest_version).toBe("0.3");
+    expect(mcpbManifest.version).toBe(pkg.version);
+    expect(mcpbManifest.icon).toBe("icon.png");
+    expect(mcpbManifest.tools).toEqual(
+      ANYTHINGLLM_TOOL_SCHEMAS.map((t) => ({
+        name: t.name,
+        description: t.description,
+      })),
+    );
+    expect(mcpbManifest.prompts.map((p) => p.name)).toEqual([
+      "grounded-rag-query-with-citations",
+      "workspace-ingestion-healthcheck",
+    ]);
+    expect(mcpbManifest.compatibility).toEqual({
+      platforms: ["darwin", "win32", "linux"],
+      runtimes: { node: ">=18.0.0" },
+    });
+    expect(mcpbManifest.user_config.anythingllm_api_key?.sensitive).toBe(true);
+    expect(mcpbManifest.user_config.anythingllm_api_key?.required).toBe(false);
+
+    expect(iconBuf.byteLength).toBeGreaterThan(2048);
+    expect(iconBuf.subarray(0, 8)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+    expect(iconBuf.readUInt32BE(16)).toBe(256);
+    expect(iconBuf.readUInt32BE(20)).toBe(256);
+    expect(iconBuf[24]).toBe(8);
+    expect(iconBuf[25]).toBe(6);
   });
 
   it("returns clean MCP isError on tools/call when ANYTHINGLLM_API_KEY is unset", async () => {
@@ -541,5 +597,89 @@ describe("MCP Server end-to-end tool registration and execution", () => {
     });
     expect(templateEnvRes.toolNames).toHaveLength(5);
     expect(templateEnvRes.rpcMs).toBeLessThan(100);
+  });
+
+  it("serves MCP slash-prompts (prompts/list + prompts/get + validation) over both InMemory and stdio", async () => {
+    expect(SERVER_VERSION).toBe("0.1.2");
+    expect(PACKAGE_VERSION).toBe("0.1.2");
+
+    const { fetchImpl } = createMockFetch(() => ({ status: 200, body: {} }));
+    const memClient = await setupPair(fetchImpl);
+
+    const listedPrompts = await memClient.listPrompts();
+    expect(listedPrompts.prompts.map((p) => p.name)).toEqual([
+      "grounded-rag-query-with-citations",
+      "workspace-ingestion-healthcheck",
+    ]);
+
+    const ragPrompt = await memClient.getPrompt({
+      name: "grounded-rag-query-with-citations",
+      arguments: {
+        workspace_slug: "architecture",
+        question: "How does service authentication work?",
+      },
+    });
+    const ragText =
+      ragPrompt.messages[0]?.content.type === "text"
+        ? ragPrompt.messages[0].content.text
+        : "";
+    expect(ragText).toContain("vector_search_workspace");
+    expect(ragText).toContain('slug="architecture"');
+
+    const healthPrompt = await memClient.getPrompt({
+      name: "workspace-ingestion-healthcheck",
+      arguments: { workspace_slug: "runbooks", folder: "ops-docs" },
+    });
+    const healthText =
+      healthPrompt.messages[0]?.content.type === "text"
+        ? healthPrompt.messages[0].content.text
+        : "";
+    expect(healthText).toContain('slug="runbooks"');
+    expect(healthText).toContain('folder="ops-docs"');
+
+    await expect(
+      memClient.getPrompt({
+        name: "grounded-rag-query-with-citations",
+        arguments: { workspace_slug: "architecture" },
+      }),
+    ).rejects.toThrow(/question/i);
+
+    await expect(
+      memClient.getPrompt({
+        name: "unknown-prompt",
+        arguments: {},
+      }),
+    ).rejects.toThrow(/Unknown prompt/i);
+
+    const cliEntry = resolve(process.cwd(), "dist", "cli.js");
+    const stdioTransport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cliEntry],
+      env: {
+        ...(process.env as Record<string, string>),
+        ANYTHINGLLM_BASE_URL: "${user_config.anythingllm_base_url}",
+        ANYTHINGLLM_API_KEY: "${user_config.anythingllm_api_key}",
+      },
+      stderr: "pipe",
+    });
+    const stdioClient = new Client({
+      name: "anythingllm-stdio-prompt-test",
+      version: "0.1.2",
+    });
+    await stdioClient.connect(stdioTransport);
+    cleanups.push(async () => {
+      await stdioClient.close();
+    });
+
+    const stdioPrompts = await stdioClient.listPrompts();
+    expect(stdioPrompts.prompts.map((p) => p.name)).toEqual([
+      "grounded-rag-query-with-citations",
+      "workspace-ingestion-healthcheck",
+    ]);
+    const stdioHealth = await stdioClient.getPrompt({
+      name: "workspace-ingestion-healthcheck",
+      arguments: { workspace_slug: "docs" },
+    });
+    expect(stdioHealth.messages).toHaveLength(1);
   });
 });
