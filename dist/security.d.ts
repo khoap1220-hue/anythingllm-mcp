@@ -1,3 +1,5 @@
+export declare function isUnexpandedTemplate(rawValue: string): boolean;
+export declare function sanitizeEnvValue(rawValue: string | undefined): string | undefined;
 export declare class SecurityValidationError extends Error {
     readonly code: string;
     constructor(code: string, message: string);

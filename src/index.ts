@@ -22,10 +22,13 @@ export {
   MIN_TIMEOUT_MS,
   parseTimeoutMs,
   type AnythingLLMConfig,
+  type LoadConfigOptions,
 } from "./config.js";
 export {
+  isUnexpandedTemplate,
   parseAllowedWorkspaces,
   redactSecrets,
+  sanitizeEnvValue,
   SecurityValidationError,
   validateBaseUrl,
   validateFolderName,

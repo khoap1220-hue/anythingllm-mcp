@@ -1,6 +1,6 @@
 {
   "name": "anythingllm-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.khoap1220-hue/anythingllm-mcp",
   "description": "Standalone Model Context Protocol (MCP) server for AnythingLLM workspaces, RAG chat, vector search, and documents with workspace ACL scoping.",
   "license": "MIT",
@@ -46,6 +46,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "bundle": "esbuild src/cli.ts --bundle --minify --platform=node --target=node20 --format=esm --banner:js=\"import { createRequire as __mcpbCreateRequire } from 'node:module'; const require = __mcpbCreateRequire(import.meta.url);\" --outfile=dist/bundle.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test": "vitest run",
@@ -58,6 +59,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.0.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.40.0",

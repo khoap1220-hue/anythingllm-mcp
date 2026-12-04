@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -383,9 +384,162 @@ describe("MCP Server end-to-end tool registration and execution", () => {
     expect(manifest.description.length).toBeLessThanOrEqual(100);
     expect(manifest.packages[0]?.registryType).toBe("mcpb");
     expect(manifest.packages[0]?.identifier).toContain(
-      "github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.0/anythingllm-mcp.mcpb",
+      `github.com/khoap1220-hue/anythingllm-mcp/releases/download/v${pkg.version}/anythingllm-mcp.mcpb`,
     );
     expect(manifest.packages[0]?.fileSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(manifest.packages[0]?.transport.type).toBe("stdio");
+  });
+
+  it("returns clean MCP isError on tools/call when ANYTHINGLLM_API_KEY is unset", async () => {
+    const { calls, fetchImpl } = createMockFetch(() => ({
+      status: 200,
+      body: {},
+    }));
+    const apiClient = new AnythingLLMClient(
+      loadConfig(
+        {
+          ANYTHINGLLM_BASE_URL: "${user_config.anythingllm_base_url}",
+          ANYTHINGLLM_API_KEY: "${user_config.anythingllm_api_key}",
+        },
+        { allowMissingApiKey: true },
+      ),
+      fetchImpl,
+    );
+    const mcpServer = createAnythingLLMServer(apiClient);
+    const mcpClient = new Client({ name: "lazy-auth-test", version: "0.1.1" });
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await Promise.all([
+      mcpServer.connect(serverTransport),
+      mcpClient.connect(clientTransport),
+    ]);
+    cleanups.push(async () => {
+      await mcpClient.close();
+      await mcpServer.close();
+    });
+
+    const listed = await mcpClient.listTools();
+    expect(listed.tools).toHaveLength(5);
+
+    const called = await mcpClient.callTool({
+      name: "list_workspaces",
+      arguments: {},
+    });
+    expect(called.isError).toBe(true);
+    expect((called.content as Array<{ text: string }>)[0]?.text).toContain(
+      "Configuration required: set ANYTHINGLLM_API_KEY",
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it("completes stdio initialize + tools/list with 0 env vars and unexpanded ${user_config.*} in <100ms", async () => {
+    const cliEntry = resolve(process.cwd(), "dist", "cli.js");
+    expect(existsSync(cliEntry)).toBe(true);
+
+    async function probeStdioToolsList(
+      extraEnv: Record<string, string>,
+    ): Promise<{ toolNames: string[]; rpcMs: number }> {
+      const baseEnv: Record<string, string> = {};
+      for (const key of ["PATH", "Path", "SystemRoot", "HOME", "USERPROFILE", "TMP", "TEMP"]) {
+        const val = process.env[key];
+        if (val !== undefined) {
+          baseEnv[key] = val;
+        }
+      }
+
+      const child = spawn(process.execPath, [cliEntry], {
+        env: { ...baseEnv, ...extraEnv },
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+
+      return await new Promise((resolveProbe, rejectProbe) => {
+        let stdoutBuf = "";
+        let stderrBuf = "";
+        let rpcStartMs = 0;
+
+        const timer = setTimeout(() => {
+          child.kill();
+          rejectProbe(new Error(`Timed out waiting for stdio tools/list. stderr=${stderrBuf}`));
+        }, 5000);
+
+        child.stderr.on("data", (chunk: Buffer) => {
+          stderrBuf += chunk.toString("utf8");
+        });
+
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          rejectProbe(err);
+        });
+
+        child.on("exit", (code) => {
+          if (code !== null && code !== 0) {
+            clearTimeout(timer);
+            rejectProbe(new Error(`CLI exited early with code ${code}: ${stderrBuf}`));
+          }
+        });
+
+        child.stdout.on("data", (chunk: Buffer) => {
+          stdoutBuf += chunk.toString("utf8");
+          const lines = stdoutBuf.split("\n");
+          stdoutBuf = lines.pop() ?? "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            const msg = JSON.parse(trimmed) as {
+              id?: number;
+              result?: { tools?: Array<{ name: string }> };
+            };
+            if (msg.id === 0) {
+              // Runtime ready; measure pure initialize + tools/list JSON-RPC roundtrip
+              rpcStartMs = performance.now();
+              child.stdin.write(
+                `${JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: 1,
+                  method: "initialize",
+                  params: {
+                    protocolVersion: "2024-11-05",
+                    capabilities: {},
+                    clientInfo: { name: "zero-env-probe", version: "0.1.1" },
+                  },
+                })}\n` +
+                  `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n` +
+                  `${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })}\n`,
+              );
+            } else if (msg.id === 2) {
+              const rpcMs = performance.now() - rpcStartMs;
+              clearTimeout(timer);
+              child.stdin.end();
+              child.kill();
+              const names = (msg.result?.tools ?? []).map((t) => t.name).sort();
+              resolveProbe({ toolNames: names, rpcMs });
+              return;
+            }
+          }
+        });
+
+        // Warmup ping so OS process spawn is separated from stdio JSON-RPC latency
+        child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 0, method: "ping" })}\n`);
+      });
+    }
+
+    const zeroEnvRes = await probeStdioToolsList({});
+    expect(zeroEnvRes.toolNames).toEqual([
+      "chat_workspace",
+      "get_workspace",
+      "list_documents",
+      "list_workspaces",
+      "vector_search_workspace",
+    ]);
+    expect(zeroEnvRes.rpcMs).toBeLessThan(100);
+
+    const templateEnvRes = await probeStdioToolsList({
+      ANYTHINGLLM_BASE_URL: "${user_config.anythingllm_base_url}",
+      ANYTHINGLLM_API_KEY: "${user_config.anythingllm_api_key}",
+      ANYTHINGLLM_ALLOWED_WORKSPACES: "${user_config.anythingllm_allowed_workspaces}",
+    });
+    expect(templateEnvRes.toolNames).toHaveLength(5);
+    expect(templateEnvRes.rpcMs).toBeLessThan(100);
   });
 });

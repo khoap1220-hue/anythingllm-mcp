@@ -3,7 +3,7 @@
   "name": "io.github.khoap1220-hue/anythingllm-mcp",
   "title": "AnythingLLM Workspaces & RAG MCP Server",
   "description": "AnythingLLM workspaces, RAG chat, vector search, and documents MCP server with workspace ACLs.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://khoaphan.dev/services/?ref=mcp-registry-anythingllm",
   "repository": {
     "url": "https://github.com/khoap1220-hue/anythingllm-mcp",
@@ -12,8 +12,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.0/anythingllm-mcp.mcpb",
-      "fileSha256": "609c35ee43f9a1149cb099f4c26396369f6d4238ba2b1782282387a7315fa7b4",
+      "identifier": "https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.1/anythingllm-mcp.mcpb",
+      "fileSha256": "b86f86317c5b30e1ac85f0c595835621ab434b20bca5e5d59827d1f52c3a353a",
       "transport": {
         "type": "stdio"
       },
@@ -22,12 +22,12 @@
           "name": "ANYTHINGLLM_API_KEY",
           "description": "AnythingLLM Developer API key sent as Authorization: Bearer <key>",
           "format": "string",
-          "isRequired": true,
+          "isRequired": false,
           "isSecret": true
         },
         {
           "name": "ANYTHINGLLM_BASE_URL",
-          "description": "Base URL of your AnythingLLM server (defaults to http://localhost:3001)",
+          "description": "Base URL of your AnythingLLM server (defaults to http://127.0.0.1:3001)",
           "format": "string",
           "isRequired": false,
           "isSecret": false

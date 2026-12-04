@@ -1,4 +1,4 @@
-import { redactSecrets, validateFolderName, validateWorkspaceSlug, } from "./security.js";
+import { redactSecrets, SecurityValidationError, validateFolderName, validateWorkspaceSlug, } from "./security.js";
 export const VALID_CHAT_MODES = ["automatic", "chat", "query"];
 export class AnythingLLMApiError extends Error {
     status;
@@ -25,14 +25,20 @@ export class AnythingLLMClient {
     }
     sanitizeError(error) {
         const raw = error instanceof Error ? error.message : String(error);
-        return redactSecrets(raw, [this.apiKey]);
+        return redactSecrets(raw, this.apiKey ? [this.apiKey] : []);
+    }
+    assertConfigured() {
+        if (!this.apiKey) {
+            throw new SecurityValidationError("MISSING_API_KEY", "Configuration required: set ANYTHINGLLM_API_KEY in your MCP client config (Settings -> Tools -> Developer API in AnythingLLM).");
+        }
     }
     async requestJson(method, apiPath, body) {
+        this.assertConfigured();
         const url = `${this.baseUrl}${apiPath}`;
         const headers = {
             Authorization: `Bearer ${this.apiKey}`,
             Accept: "application/json",
-            "User-Agent": "anythingllm-mcp/0.1.0",
+            "User-Agent": "anythingllm-mcp/0.1.1",
         };
         const init = {
             method,

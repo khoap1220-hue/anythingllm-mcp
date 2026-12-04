@@ -6,8 +6,10 @@ import {
   parseTimeoutMs,
 } from "../src/config.js";
 import {
+  isUnexpandedTemplate,
   parseAllowedWorkspaces,
   redactSecrets,
+  sanitizeEnvValue,
   SecurityValidationError,
   validateBaseUrl,
   validateFolderName,
@@ -194,5 +196,37 @@ describe("loadConfig & parseTimeoutMs", () => {
     expect(() => parseTimeoutMs("not-a-number")).toThrow(
       SecurityValidationError,
     );
+  });
+
+  it("treats unexpanded ${user_config.*} templates and empty env vars as unset during lazy startup", () => {
+    expect(isUnexpandedTemplate("${user_config.anythingllm_base_url}")).toBe(
+      true,
+    );
+    expect(isUnexpandedTemplate("${ANYTHINGLLM_URL}")).toBe(true);
+    expect(isUnexpandedTemplate("http://127.0.0.1:3001")).toBe(false);
+    expect(sanitizeEnvValue("${user_config.anythingllm_api_key}")).toBeUndefined();
+    expect(sanitizeEnvValue("   ")).toBeUndefined();
+
+    const lazyCfg = loadConfig(
+      {
+        ANYTHINGLLM_BASE_URL: "${user_config.anythingllm_base_url}",
+        ANYTHINGLLM_API_KEY: "${user_config.anythingllm_api_key}",
+        ANYTHINGLLM_ALLOWED_WORKSPACES:
+          "${user_config.anythingllm_allowed_workspaces}",
+        ANYTHINGLLM_TIMEOUT_MS: "${user_config.anythingllm_timeout_ms}",
+      },
+      { allowMissingApiKey: true },
+    );
+    expect(lazyCfg.baseUrl).toBe("http://127.0.0.1:3001");
+    expect(lazyCfg.apiKey).toBe("");
+    expect(lazyCfg.workspaceAcl.restricted).toBe(false);
+    expect(lazyCfg.timeoutMs).toBe(DEFAULT_TIMEOUT_MS);
+
+    expect(() =>
+      loadConfig(
+        { ANYTHINGLLM_BASE_URL: "ftp://evil.example.com" },
+        { allowMissingApiKey: true },
+      ),
+    ).toThrow(SecurityValidationError);
   });
 });

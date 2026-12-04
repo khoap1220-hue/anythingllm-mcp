@@ -2,6 +2,22 @@ const SLUG_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 const FOLDER_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,127}$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
+const UNEXPANDED_TEMPLATE_REGEX = /^\$\{.*\}$/;
+export function isUnexpandedTemplate(rawValue) {
+    const trimmed = rawValue.trim();
+    return (UNEXPANDED_TEMPLATE_REGEX.test(trimmed) ||
+        trimmed.includes("${user_config."));
+}
+export function sanitizeEnvValue(rawValue) {
+    if (rawValue === undefined) {
+        return undefined;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0 || isUnexpandedTemplate(trimmed)) {
+        return undefined;
+    }
+    return trimmed;
+}
 export class SecurityValidationError extends Error {
     code;
     constructor(code, message) {
@@ -116,7 +132,7 @@ export class WorkspaceAcl {
     }
 }
 export function parseAllowedWorkspaces(rawAllowlist) {
-    if (rawAllowlist === undefined) {
+    if (rawAllowlist === undefined || isUnexpandedTemplate(rawAllowlist)) {
         return new WorkspaceAcl(false);
     }
     const tokens = rawAllowlist

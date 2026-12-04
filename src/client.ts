@@ -1,6 +1,7 @@
 import type { AnythingLLMConfig } from "./config.js";
 import {
   redactSecrets,
+  SecurityValidationError,
   validateFolderName,
   validateWorkspaceSlug,
   WorkspaceAcl,
@@ -113,7 +114,16 @@ export class AnythingLLMClient {
 
   public sanitizeError(error: unknown): string {
     const raw = error instanceof Error ? error.message : String(error);
-    return redactSecrets(raw, [this.apiKey]);
+    return redactSecrets(raw, this.apiKey ? [this.apiKey] : []);
+  }
+
+  public assertConfigured(): void {
+    if (!this.apiKey) {
+      throw new SecurityValidationError(
+        "MISSING_API_KEY",
+        "Configuration required: set ANYTHINGLLM_API_KEY in your MCP client config (Settings -> Tools -> Developer API in AnythingLLM).",
+      );
+    }
   }
 
   private async requestJson<T>(
@@ -121,11 +131,12 @@ export class AnythingLLMClient {
     apiPath: string,
     body?: Record<string, unknown>,
   ): Promise<T> {
+    this.assertConfigured();
     const url = `${this.baseUrl}${apiPath}`;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${this.apiKey}`,
       Accept: "application/json",
-      "User-Agent": "anythingllm-mcp/0.1.0",
+      "User-Agent": "anythingllm-mcp/0.1.1",
     };
 
     const init: RequestInit = {

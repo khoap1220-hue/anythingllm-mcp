@@ -76,6 +76,7 @@ export declare class AnythingLLMClient {
     private readonly fetchImpl;
     constructor(config: AnythingLLMConfig, fetchImpl?: typeof fetch);
     sanitizeError(error: unknown): string;
+    assertConfigured(): void;
     private requestJson;
     private extractErrorDetail;
     listWorkspaces(): Promise<ListWorkspacesResult>;
