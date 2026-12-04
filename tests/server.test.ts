@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -347,5 +349,43 @@ describe("MCP Server end-to-end tool registration and execution", () => {
     ) as { workspaces: unknown[]; aclRestricted: boolean };
     expect(parsed.aclRestricted).toBe(true);
     expect(parsed.workspaces).toEqual([]);
+  });
+
+  it("keeps package.json mcpName and server.json aligned for the Official MCP Registry", () => {
+    const pkg = JSON.parse(
+      readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+    ) as {
+      name: string;
+      version: string;
+      mcpName: string;
+    };
+    const manifest = JSON.parse(
+      readFileSync(resolve(process.cwd(), "server.json"), "utf8"),
+    ) as {
+      $schema: string;
+      name: string;
+      description: string;
+      version: string;
+      packages: Array<{
+        registryType: string;
+        identifier: string;
+        fileSha256?: string;
+        transport: { type: string };
+      }>;
+    };
+
+    expect(pkg.mcpName).toBe("io.github.khoap1220-hue/anythingllm-mcp");
+    expect(manifest.name).toBe(pkg.mcpName);
+    expect(manifest.version).toBe(pkg.version);
+    expect(manifest.$schema).toContain(
+      "static.modelcontextprotocol.io/schemas/",
+    );
+    expect(manifest.description.length).toBeLessThanOrEqual(100);
+    expect(manifest.packages[0]?.registryType).toBe("mcpb");
+    expect(manifest.packages[0]?.identifier).toContain(
+      "github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.0/anythingllm-mcp.mcpb",
+    );
+    expect(manifest.packages[0]?.fileSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(manifest.packages[0]?.transport.type).toBe("stdio");
   });
 });

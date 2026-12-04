@@ -1,30 +1,23 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.khoap1220-hue/anythingllm-mcp",
-  "title": "AnythingLLM MCP Server",
-  "description": "Expose AnythingLLM workspaces, RAG chat, vector search, and documents to MCP coding assistants with workspace ACL scoping.",
+  "title": "AnythingLLM Workspaces & RAG MCP Server",
+  "description": "AnythingLLM workspaces, RAG chat, vector search, and documents MCP server with workspace ACLs.",
   "version": "0.1.0",
-  "websiteUrl": "https://khoaphan.dev/services/?ref=anythingllm-mcp",
+  "websiteUrl": "https://khoaphan.dev/services/?ref=mcp-registry-anythingllm",
   "repository": {
     "url": "https://github.com/khoap1220-hue/anythingllm-mcp",
     "source": "github"
   },
   "packages": [
     {
-      "registryType": "npm",
-      "identifier": "anythingllm-mcp",
-      "version": "0.1.0",
+      "registryType": "mcpb",
+      "identifier": "https://github.com/khoap1220-hue/anythingllm-mcp/releases/download/v0.1.0/anythingllm-mcp.mcpb",
+      "fileSha256": "609c35ee43f9a1149cb099f4c26396369f6d4238ba2b1782282387a7315fa7b4",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
-        {
-          "name": "ANYTHINGLLM_BASE_URL",
-          "description": "Base URL of your AnythingLLM server (e.g. http://localhost:3001 or https://your-instance.useanything.com)",
-          "format": "string",
-          "isRequired": false,
-          "isSecret": false
-        },
         {
           "name": "ANYTHINGLLM_API_KEY",
           "description": "AnythingLLM Developer API key sent as Authorization: Bearer <key>",
@@ -33,8 +26,15 @@
           "isSecret": true
         },
         {
+          "name": "ANYTHINGLLM_BASE_URL",
+          "description": "Base URL of your AnythingLLM server (defaults to http://localhost:3001)",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
           "name": "ANYTHINGLLM_ALLOWED_WORKSPACES",
-          "description": "Optional comma-separated allowlist of workspace slugs accessible via MCP (workspace ACL scoping)",
+          "description": "Optional comma-separated allowlist of workspace slugs accessible via MCP",
           "format": "string",
           "isRequired": false,
           "isSecret": false

@@ -1,0 +1,38 @@
+import { parseAllowedWorkspaces, SecurityValidationError, validateBaseUrl, } from "./security.js";
+// eslint-disable-next-line no-control-regex
+const HEADER_UNSAFE_REGEX = /[\r\n\u0000-\u001f\u007f]/;
+export const DEFAULT_BASE_URL = "http://localhost:3001";
+export const DEFAULT_TIMEOUT_MS = 30_000;
+export const MIN_TIMEOUT_MS = 1_000;
+export const MAX_TIMEOUT_MS = 300_000;
+export function parseTimeoutMs(rawTimeout) {
+    if (rawTimeout === undefined || rawTimeout.trim() === "") {
+        return DEFAULT_TIMEOUT_MS;
+    }
+    const parsed = Number(rawTimeout.trim());
+    if (!Number.isInteger(parsed) ||
+        parsed < MIN_TIMEOUT_MS ||
+        parsed > MAX_TIMEOUT_MS) {
+        throw new SecurityValidationError("INVALID_TIMEOUT", `ANYTHINGLLM_TIMEOUT_MS must be an integer between ${MIN_TIMEOUT_MS} and ${MAX_TIMEOUT_MS}.`);
+    }
+    return parsed;
+}
+export function loadConfig(env = process.env) {
+    const baseUrl = validateBaseUrl(env.ANYTHINGLLM_BASE_URL?.trim() || DEFAULT_BASE_URL);
+    const rawApiKey = env.ANYTHINGLLM_API_KEY?.trim() ?? "";
+    if (rawApiKey.length === 0) {
+        throw new SecurityValidationError("MISSING_API_KEY", "ANYTHINGLLM_API_KEY is required (Settings -> Tools -> Developer API in AnythingLLM).");
+    }
+    if (HEADER_UNSAFE_REGEX.test(rawApiKey) || /\s/.test(rawApiKey)) {
+        throw new SecurityValidationError("INVALID_API_KEY", "ANYTHINGLLM_API_KEY must not contain whitespace or control characters.");
+    }
+    const workspaceAcl = parseAllowedWorkspaces(env.ANYTHINGLLM_ALLOWED_WORKSPACES);
+    const timeoutMs = parseTimeoutMs(env.ANYTHINGLLM_TIMEOUT_MS);
+    return {
+        baseUrl,
+        apiKey: rawApiKey,
+        workspaceAcl,
+        timeoutMs,
+    };
+}
+//# sourceMappingURL=config.js.map

@@ -1,5 +1,8 @@
 # anythingllm-mcp
 
+[![khoap1220-hue/anythingllm-mcp MCP server](https://glama.ai/mcp/servers/khoap1220-hue/anythingllm-mcp/badges/score.svg)](https://glama.ai/mcp/servers/khoap1220-hue/anythingllm-mcp)
+[![MCPRush Grade-A](https://img.shields.io/badge/MCPRush-Grade--A%20Profile-2563eb)](https://mcprush.com/khoap1220-hue)
+
 Standalone, MIT-licensed Model Context Protocol (MCP) server that exposes an [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) instance as an MCP server for coding assistants such as Claude Code, Claude Desktop, and Cursor (`Mintplex-Labs/anything-llm#5048`).
 
 Every tool maps directly to AnythingLLM's verified `/api/v1/` developer endpoints (`Authorization: Bearer <api_key>`) and adds fail-closed workspace ACL scoping (`ANYTHINGLLM_ALLOWED_WORKSPACES`), slug path-traversal guards, and strict Bearer token redaction.
@@ -20,23 +23,14 @@ Every tool maps directly to AnythingLLM's verified `/api/v1/` developer endpoint
 
 In your AnythingLLM instance, go to **Settings -> Tools -> Developer API** and generate an API key.
 
-### 2. Build locally
-
-```bash
-git clone https://github.com/khoap1220-hue/anythingllm-mcp.git
-cd anythingllm-mcp
-npm ci
-npm run build
-```
-
-### 3. Configure Claude Desktop / Cursor / Claude Code
+### 2. Configure Claude Desktop / Cursor / Claude Code (`npx` zero-install)
 
 ```json
 {
   "mcpServers": {
     "anythingllm": {
-      "command": "node",
-      "args": ["/absolute/path/to/anythingllm-mcp/dist/cli.js"],
+      "command": "npx",
+      "args": ["-y", "github:khoap1220-hue/anythingllm-mcp"],
       "env": {
         "ANYTHINGLLM_BASE_URL": "http://localhost:3001",
         "ANYTHINGLLM_API_KEY": "your-developer-api-key",
@@ -45,6 +39,15 @@ npm run build
     }
   }
 }
+```
+
+### 3. Or build locally from source
+
+```bash
+git clone https://github.com/khoap1220-hue/anythingllm-mcp.git
+cd anythingllm-mcp
+npm ci
+npm run build
 ```
 
 Or run with Docker (non-root `node` user):
