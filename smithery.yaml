@@ -1,0 +1,42 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      anythingllmBaseUrl:
+        type: string
+        default: http://127.0.0.1:3001
+        description: Base URL of your AnythingLLM server instance.
+      anythingllmApiKey:
+        type: string
+        description: AnythingLLM Developer API key (Settings -> Tools -> Developer API).
+      anythingllmAllowedWorkspaces:
+        type: string
+        description: Optional comma-separated allowlist of AnythingLLM workspace slugs.
+      anythingllmTimeoutMs:
+        type: integer
+        default: 30000
+        description: HTTP request timeout in milliseconds (1000-300000).
+    required: []
+  commandFunction: |-
+    (config) => {
+      const env = {
+        ANYTHINGLLM_BASE_URL: (config && config.anythingllmBaseUrl) || 'http://127.0.0.1:3001'
+      };
+      if (config && config.anythingllmApiKey) env.ANYTHINGLLM_API_KEY = config.anythingllmApiKey;
+      if (config && config.anythingllmAllowedWorkspaces) {
+        env.ANYTHINGLLM_ALLOWED_WORKSPACES = config.anythingllmAllowedWorkspaces;
+      }
+      if (config && config.anythingllmTimeoutMs) {
+        env.ANYTHINGLLM_TIMEOUT_MS = String(config.anythingllmTimeoutMs);
+      }
+      return {
+        command: 'npx',
+        args: ['-y', '@khoaphan1220/anythingllm-mcp'],
+        env
+      };
+    }
+  exampleConfig:
+    anythingllmBaseUrl: http://127.0.0.1:3001
+    anythingllmTimeoutMs: 30000
