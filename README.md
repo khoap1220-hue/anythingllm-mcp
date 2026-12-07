@@ -3,8 +3,10 @@
 [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.khoap1220--hue%2Fanythingllm--mcp-0f766e?logo=anthropic&logoColor=white)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.khoap1220-hue%2Fanythingllm-mcp/versions/latest)
 [![khoap1220-hue/anythingllm-mcp MCP server](https://glama.ai/mcp/servers/khoap1220-hue/anythingllm-mcp/badges/score.svg)](https://glama.ai/mcp/servers/@khoap1220-hue/anythingllm-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Secured with mcp-tool-guard](https://img.shields.io/badge/Secured_with-mcp--tool--guard-16a34a?logo=shield&logoColor=white)](https://github.com/khoap1220-hue/mcp-tool-guard)
+[![MCP Guard: Verified](https://img.shields.io/badge/MCP_Guard-Verified-00c853?logo=shield&logoColor=white)](https://github.com/khoap1220-hue/mcp-tool-guard)
 [![MCPRush Grade-A](https://img.shields.io/badge/MCPRush-Grade--A%20Profile-2563eb)](https://mcprush.com/khoap1220-hue)
+
+> 🛡️ **Security Audited by [mcp-tool-guard](https://github.com/khoap1220-hue/mcp-tool-guard)** — scan your own Claude Code / Cursor / MCP configs offline in 1 second.
 
 Standalone, MIT-licensed Model Context Protocol (MCP) server that exposes an [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) instance as an MCP server for coding assistants such as Claude Code, Claude Desktop, and Cursor (`Mintplex-Labs/anything-llm#5048`).
 
